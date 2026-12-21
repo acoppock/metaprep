@@ -488,7 +488,7 @@ bind_estimates_vcov <- function(...) {
 #' @param ev An `estimates_vcov` object.
 #' @param by A per-estimate multiplier: a bare column name, an expression
 #'   evaluated in the estimates, or a numeric vector of length 1 (recycled) or
-#'   `nrow(estimates)`. Use `+1` / `-1` to flip signs, positive values to rescale.
+#'   `nrow(estimates)`. Use `+1` / `-1` to flip signs, positive values to rescale. Factors must be finite and nonzero.
 #'
 #' @return An `estimates_vcov` object with `estimate` (and `std.error`,
 #'   `statistic`, `conf.low`, `conf.high` when present) and the vcov rescaled.
@@ -526,6 +526,10 @@ rescale_estimates_vcov <- function(ev, by) {
   if (length(s) == 1L) s <- rep(s, nrow(est))
   if (!is.numeric(s) || length(s) != nrow(est)) {
     rlang::abort("`by` must be numeric of length 1 or nrow(estimates).")
+  }
+
+  if (any(!is.finite(s) | s == 0)) {
+    rlang::abort("`by` must contain only finite, nonzero scale factors.")
   }
 
   est$estimate <- s * est$estimate

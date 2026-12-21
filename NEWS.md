@@ -1,3 +1,8 @@
+# metaprep (development version)
+
+* `rescale_estimates_vcov()` requires finite, nonzero multipliers. Zero, missing,
+  and infinite values changed the estimate and left the old p-value beside it.
+
 # metaprep 0.4.1
 
 * **`rma_mv_helper()` and `rma_uni_helper()` accept a formula for `yi` again.**
