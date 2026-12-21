@@ -11,7 +11,7 @@ rescale_estimates_vcov(ev, by)
 
 \item{by}{A per-estimate multiplier: a bare column name, an expression
 evaluated in the estimates, or a numeric vector of length 1 (recycled) or
-\code{nrow(estimates)}. Use \code{+1} / \code{-1} to flip signs, positive values to rescale.}
+\code{nrow(estimates)}. Use \code{+1} / \code{-1} to flip signs, positive values to rescale. Factors must be finite and nonzero.}
 }
 \value{
 An \code{estimates_vcov} object with \code{estimate} (and \code{std.error},
