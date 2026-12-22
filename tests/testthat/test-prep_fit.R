@@ -368,3 +368,21 @@ test_that("prep_fit character term stays backward compatible", {
   expect_setequal(get_estimates_df(prep_fit(fit, c("ZT1", "ZT2")))$term, c("ZT1", "ZT2"))
   expect_setequal(get_estimates_df(prep_fit(fit, "ZT", match = "regex"))$term, c("ZT1", "ZT2"))
 })
+
+test_that("prep_fit() stops when vcov() lacks a selected term", {
+  # tidy() has a row that vcov() does not, as for the hypothesis of an lh_robust() fit
+  fit <- structure(list(), class = "extra_row")
+  estimates <- data.frame(term = c("Za", "Zb", "Zb - Za = 0"), estimate = 1:3, std.error = c(1, 2, 3))
+  variance <- matrix(c(1, 0.5, 0.5, 4), 2, dimnames = list(c("Za", "Zb"), c("Za", "Zb")))
+  local_mocked_s3_method("tidy", "extra_row", function(x, ...) estimates)
+  local_mocked_s3_method("glance", "extra_row", function(x, ...) data.frame(nobs = 12))
+  local_mocked_s3_method("vcov", "extra_row", function(object, ...) variance)
+
+  expect_error(prep_fit(fit, term = "Zb - Za = 0"), "do not match")
+  expect_error(prep_fit(fit, term = c("Za", "Zb - Za = 0")), "do not match")
+  expect_error(prep_fit(fit, term = "Zb", match = "regex"), "do not match")
+  expect_error(prep_fit(fit, starts_with("Z")), "do not match")
+
+  prepped <- prep_fit(fit, term = c("Za", "Zb"))
+  expect_equal(prepped$vcov_obj[[1]], variance)
+})
