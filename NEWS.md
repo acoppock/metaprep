@@ -1,5 +1,13 @@
 # metaprep (development version)
 
+* `prep_fit()` stops when `term` matches none of the model's terms, and lists
+  them. It had returned an empty result, so the estimate dropped out of a
+  meta-analysis with nothing said.
+
+* `prep_fit()` stops when the selected rows of `tidy()` and `vcov()` differ. The
+  hypothesis row of an `lh_robust()` fit has no entry in `vcov()`, and it had come
+  back as an estimate with an empty variance matrix.
+
 * `rescale_estimates_vcov()` requires finite, nonzero multipliers. Zero, missing,
   and infinite values changed the estimate and left the old p-value beside it.
 

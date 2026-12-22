@@ -182,13 +182,23 @@ test_that("prep_fit exact match does not pick up partial matches", {
   fit <- lm_robust(Y ~ Z, data = dat)
 
   # "ZT" should not match "ZT1" or "ZT2" under exact matching
-  prepped <- prep_fit(fit, term = "ZT")
-  expect_equal(nrow(prepped$tidy_obj[[1]]), 0)
+  expect_error(prep_fit(fit, term = "ZT"), "matches none of the model's terms")
 
   # "ZT1" should match only ZT1, not ZT2
   prepped2 <- prep_fit(fit, term = "ZT1")
   expect_equal(nrow(prepped2$tidy_obj[[1]]), 1)
   expect_equal(prepped2$tidy_obj[[1]]$term, "ZT1")
+})
+
+test_that("prep_fit stops when no term matches, and lists the terms", {
+  dat <- make_test_data()
+  fit <- lm_robust(Y ~ Z, data = dat)
+
+  expect_error(prep_fit(fit, term = "W"), '"ZT1", "ZT2"')
+  expect_error(prep_fit(fit, term = "^W", match = "regex"), "matches none")
+  expect_error(prep_fit(fit, starts_with("W")), "matches none")
+  # One match is enough
+  expect_equal(nrow(prep_fit(fit, term = c("ZT1", "W"))$tidy_obj[[1]]), 1)
 })
 
 test_that("prep_fit regex match picks up prefix patterns", {
@@ -357,4 +367,22 @@ test_that("prep_fit character term stays backward compatible", {
   fit <- estimatr::lm_robust(Y ~ Z, data = dat)
   expect_setequal(get_estimates_df(prep_fit(fit, c("ZT1", "ZT2")))$term, c("ZT1", "ZT2"))
   expect_setequal(get_estimates_df(prep_fit(fit, "ZT", match = "regex"))$term, c("ZT1", "ZT2"))
+})
+
+test_that("prep_fit() stops when vcov() lacks a selected term", {
+  # tidy() has a row that vcov() does not, as for the hypothesis of an lh_robust() fit
+  fit <- structure(list(), class = "extra_row")
+  estimates <- data.frame(term = c("Za", "Zb", "Zb - Za = 0"), estimate = 1:3, std.error = c(1, 2, 3))
+  variance <- matrix(c(1, 0.5, 0.5, 4), 2, dimnames = list(c("Za", "Zb"), c("Za", "Zb")))
+  local_mocked_s3_method("tidy", "extra_row", function(x, ...) estimates)
+  local_mocked_s3_method("glance", "extra_row", function(x, ...) data.frame(nobs = 12))
+  local_mocked_s3_method("vcov", "extra_row", function(object, ...) variance)
+
+  expect_error(prep_fit(fit, term = "Zb - Za = 0"), "do not match")
+  expect_error(prep_fit(fit, term = c("Za", "Zb - Za = 0")), "do not match")
+  expect_error(prep_fit(fit, term = "Zb", match = "regex"), "do not match")
+  expect_error(prep_fit(fit, starts_with("Z")), "do not match")
+
+  prepped <- prep_fit(fit, term = c("Za", "Zb"))
+  expect_equal(prepped$vcov_obj[[1]], variance)
 })

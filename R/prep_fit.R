@@ -15,7 +15,8 @@
 #'   term names (or regex patterns when `match = "regex"`), or a tidyselect
 #'   expression resolved against the model's term names, e.g. `starts_with("Z")`,
 #'   `matches("^Z_treated$")`, or `starts_with("Z_treated") & !contains(":")` to
-#'   take a treatment's main effect while dropping its interaction terms.
+#'   take a treatment's main effect while dropping its interaction terms. It is an
+#'   error if none of the model's terms match, or if `vcov()` lacks one that does.
 #' @param match How to match `term` against coefficient names. `"exact"` (default)
 #'   requires the term to match a coefficient name exactly. `"regex"` uses each element
 #'   of `term` as a regular expression (the elements are collapsed with `|`).
@@ -214,7 +215,21 @@ prep_fit <- function(fit, term, match = c("exact", "regex"), handle_multivariate
     rows <- stringr::str_detect(rownames(vcov_obj), pattern)
     cols <- stringr::str_detect(colnames(vcov_obj), pattern)
   }
+  if (nrow(tidy_sel) == 0) {
+    rlang::abort(c(
+      "`term` matches none of the model's terms.",
+      "i" = paste0("The model's terms are ", paste0("\"", tidy_obj$term, "\"", collapse = ", "), ".")
+    ))
+  }
   vcov_sel <- vcov_obj[rows, cols, drop = FALSE]
+  if (!identical(as.character(tidy_sel$term), as.character(rownames(vcov_sel)))) {
+    rlang::abort(c(
+      "The selected estimates and their variances do not match.",
+      "x" = paste0("tidy() gives ", paste0("\"", tidy_sel$term, "\"", collapse = ", "), "."),
+      "x" = paste0("vcov() gives ", if (nrow(vcov_sel) == 0) "none of them" else paste0("\"", rownames(vcov_sel), "\"", collapse = ", "), "."),
+      "i" = "Some rows of tidy() have no entry in vcov(), such as the hypothesis rows of estimatr::lh_robust()."
+    ))
+  }
 
   # Return a tibble with list columns
   tibble::tibble(

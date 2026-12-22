@@ -86,11 +86,11 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Alex Coppock \email{acoppock@gmail.com}
+\strong{Maintainer}: Alexander Coppock \email{acoppock@gmail.com}
 
 Authors:
 \itemize{
-  \item Alex Coppock \email{acoppock@gmail.com}
+  \item Alexander Coppock \email{acoppock@gmail.com}
 }
 
 }
