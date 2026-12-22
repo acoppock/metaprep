@@ -13,7 +13,8 @@ prep_fit(fit, term, match = c("exact", "regex"), handle_multivariate = TRUE)
 term names (or regex patterns when \code{match = "regex"}), or a tidyselect
 expression resolved against the model's term names, e.g. \code{starts_with("Z")},
 \code{matches("^Z_treated$")}, or \code{starts_with("Z_treated") & !contains(":")} to
-take a treatment's main effect while dropping its interaction terms.}
+take a treatment's main effect while dropping its interaction terms. It is an
+error if none of the model's terms match.}
 
 \item{match}{How to match \code{term} against coefficient names. \code{"exact"} (default)
 requires the term to match a coefficient name exactly. \code{"regex"} uses each element

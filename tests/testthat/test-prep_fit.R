@@ -182,13 +182,23 @@ test_that("prep_fit exact match does not pick up partial matches", {
   fit <- lm_robust(Y ~ Z, data = dat)
 
   # "ZT" should not match "ZT1" or "ZT2" under exact matching
-  prepped <- prep_fit(fit, term = "ZT")
-  expect_equal(nrow(prepped$tidy_obj[[1]]), 0)
+  expect_error(prep_fit(fit, term = "ZT"), "matches none of the model's terms")
 
   # "ZT1" should match only ZT1, not ZT2
   prepped2 <- prep_fit(fit, term = "ZT1")
   expect_equal(nrow(prepped2$tidy_obj[[1]]), 1)
   expect_equal(prepped2$tidy_obj[[1]]$term, "ZT1")
+})
+
+test_that("prep_fit stops when no term matches, and lists the terms", {
+  dat <- make_test_data()
+  fit <- lm_robust(Y ~ Z, data = dat)
+
+  expect_error(prep_fit(fit, term = "W"), '"ZT1", "ZT2"')
+  expect_error(prep_fit(fit, term = "^W", match = "regex"), "matches none")
+  expect_error(prep_fit(fit, starts_with("W")), "matches none")
+  # One match is enough
+  expect_equal(nrow(prep_fit(fit, term = c("ZT1", "W"))$tidy_obj[[1]]), 1)
 })
 
 test_that("prep_fit regex match picks up prefix patterns", {
